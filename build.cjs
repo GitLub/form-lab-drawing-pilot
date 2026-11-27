@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const files=['index.html','style.css','app.js','geometry.js','guides.js','practice.js','content.js','icon.svg','privacy.html','terms.html','404.html','robots.txt','_headers'];
+const dest=path.join(__dirname,'dist');fs.mkdirSync(dest,{recursive:true});
+for(const f of fs.readdirSync(dest))if(!files.includes(f))throw Error('Unexpected file in dist: '+f);
+for(const f of files)fs.copyFileSync(path.join(__dirname,f),path.join(dest,f));
+console.log('Built '+files.length+' allowlisted static files; no dependencies.');
