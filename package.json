@@ -1,0 +1,11 @@
+{
+  "name": "form-lab-drawing-beta",
+  "version": "0.2.0-beta.1",
+  "private": true,
+  "description": "Free drawing practice beta, no dependencies",
+  "scripts": {
+    "test": "node tests.cjs && node tests-v02.cjs && node tests-ui.cjs",
+    "build": "node build.cjs",
+    "start": "node preview.cjs"
+  }
+}
