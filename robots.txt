@@ -1,2 +1,5 @@
 User-agent: *
 Disallow: /
+
+# Public beta: indexing remains paused until pilot release conditions pass.
+# Sitemap prepared for release; do not submit while noindex is active.
