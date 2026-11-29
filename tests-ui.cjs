@@ -3,8 +3,8 @@
 // application logic, not browser rendering or accessibility (tested separately).
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 let assertions=0;const ok=(x,m)=>{assert.ok(x,m);assertions++;};
-function host(storageFails=false){
- const nodes=new Map(),data=new Map(),listeners={},intervals=[];let now=0;
+function host(storageFails=false,seed=[]){
+ const nodes=new Map(),data=new Map(seed),listeners={},intervals=[];let now=0;
  class Element{
   constructor(id,attrs=''){this.id=id;this._html='';this.children=[];this.textContent='';this.value=(attrs.match(/value="([^"]*)"/)||[])[1]||'';this.disabled=/\sdisabled(?:\s|>|$)/.test(attrs);this.checked=false;nodes.set(id,this);}
   set innerHTML(html){for(const id of this.children)nodes.delete(id);this.children=[];this._html=html;for(const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*>/g)){new Element(m[1],m[0]);this.children.push(m[1]);}}
@@ -29,3 +29,15 @@ for(const fails of [false,true]){
  h.change('challengeType','rotation');ok(h.get('workspace').innerHTML.includes('Referência inicial'),'rotation initially source only');h.click('reveal');ok(h.get('workspace').innerHTML.includes('Vista após +45°'),'rotation reveals target');
 }
 console.log(`PASS UI logic: ${assertions} assertions; daily timer, pause, translation, gated progression, cancel, storage fallback, memory DOM withholding and rotation.`);
+
+// Legacy browser records must survive a visual rebrand without migration.
+{
+ const prior=JSON.stringify([{date:'2026-11-26',level:'advanced'}]);
+ const h=host(false,[['formlab.v02.language','en'],['formlab.v02.history',prior]]);
+ ok(h.get('language').value==='en','legacy language loads');
+ ok(h.get('workspace').innerHTML.includes('2026-11-26'),'legacy completion remains visible');
+ h.change('language','pt');
+ ok(h.data.get('formlab.v02.history')===prior,'language change preserves legacy history bytes');
+ ok(h.get('workspace').innerHTML.includes('Avançado'),'legacy difficulty translated');
+ console.log('PASS rebrand compatibility: 4 legacy-storage assertions.');
+}
