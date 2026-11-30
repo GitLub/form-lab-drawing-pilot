@@ -5,6 +5,7 @@ const node = typeof module === 'object' && module.exports;
 const base = node ? require('./academy.js') : root.FormAcademy;
 const G = node ? require('./geometry.js') : root.FormGeometry;
 const H = node ? require('./guides.js') : root.FormGuides;
+const O = node ? require('./object-lessons.js') : root.FormObjectLessons;
 const eye = {shape:'cube', projection:'orthographic', yaw:32, pitch:-23, roll:0};
 const colors = ['#8a4618', '#634481', '#14635b'];
 const patterns = ['18 4', '8 4', '2 4'];
@@ -81,13 +82,15 @@ const condensed = [
 ];
 const lessons = base.lessons.map((item,index)=>({
   ...item, steps:condensed[index], variants:index === 4 || (index >= 8 && index <= 10) ? 2 : 1
-})).concat(added);
+})).concat(added,O.lessons);
 const levels = base.levels.map(level=>{
   if (level.number===4) return {...level,available:true,description:'Turn, remember and reconstruct solids.'};
   if (level.number===5) return {...level,available:true,description:'Stack, divide, align and intersect volumes.'};
+  if (level.number===6) return {...level,available:true,description:'Build cameras, cups, furniture and vehicles from solids.'};
   return {...level, description:level.description.replace(/^Planned: /,'').replace(/^./,s=>s.toUpperCase())};
 });
 const lookup = new Map(lessons.map(item=>[item.id,item]));
+const lockedObjects = new Map();
 const xyz = (a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const center = bounds=>xyz(bounds[0],bounds[1],.5);
 const fmt = n=>Number(n.toFixed(3));
@@ -145,6 +148,11 @@ function modelPoints(v) {
 
 function create(item,variant=0) {
   const {kind}=item.visual;
+  if(kind==='object'){
+    const key=item.id+'@'+variant;
+    if(!lockedObjects.has(key))lockedObjects.set(key,O.create(item,variant,frameFor));
+    return lockedObjects.get(key);
+  }
   const c={item,variant,kind:item.id==='box-structure'?'box':kind,frame:[0,0,800,560]};
   if(kind==='warm')c.frame=[90,89,620,400];
   if (boxKind(item)||kind==='faces') {
@@ -257,7 +265,8 @@ function cubeArt(c,solution,guides,stage) {
   }
   return image+(guides?'<g data-guides>'+details.join('')+'</g>':'');
 }
-function art(c, phase, {guides=true, stage=3}={}) {
+function art(c, phase, {guides=true, stage=3,hint=0}={}) {
+  if(c.kind==='object')return O.art(c,phase,{guides,stage,hint});
   const solution=phase!=='task';
   if(c.kind==='comparison'||c.kind==='warm') {
     if(c.kind==='comparison'&&phase==='task')return '<text x="200" y="510" text-anchor="middle" font-size="18">Perspective</text><text x="600" y="510" text-anchor="middle" font-size="18">Orthographic</text><path d="M400 70V480" stroke="#829188" stroke-dasharray="5 6"/>';
@@ -306,20 +315,24 @@ function rearArt(faces,labels=false) {
 function hero(level) {
   const items=['ellipse-axes','box-structure','two-point','rotate-around-y','intersect-blocks'];
   if (level===6) {
-    const a=create(lookup.get('stack-volumes'));
-    return {frame:a.frame,art:art(a,'solution')};
+    const a=create(lookup.get('object-camera'));
+    return {frame:a.frame,art:art(a,'observe',{guides:false})};
   }
   const c=create(lookup.get(items[level-1]||'three-point'));
   return {frame:c.frame,art:art(c,'solution',{guides:level===1||level===3})};
 }
-function legend(c) {
+function legend(c,phase=0,stage=3) {
+  if(c.kind==='object')return O.legend(phase,stage);
   if (c.parts)return [['wire','Dotted · transparent construction'],['target','Amber · target volume or section']];
   if (c.edges)return [['x',names[0]],['y',names[1]],['z',names[2]],['hidden','Short dashes · hidden'],...(c.missing?[['missing','Omitted · complete in Draw']]:[])];
   if (c.kind==='solid'||c.kind==='memory'||c.kind==='tilt')return [['visible','Dark · visible'],['hidden','Short dashes · hidden'],['wire','Green · guide axis when applicable']];
   return [];
 }
 
-const api={lessons,levels,lookup,create,art,hero,legend,overlap,boxEdges,construction};
+function orbit(c,yaw,pitch){
+  return O.create(c.item,c.variant,frameFor,{...c.view,yaw,pitch});
+}
+const api={lessons,levels,lookup,create,art,hero,legend,overlap,boxEdges,construction,orbit};
 root.FormInteractiveLessons=api;
 if(node)module.exports=api;
 })(globalThis);

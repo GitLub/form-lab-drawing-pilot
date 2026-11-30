@@ -28,11 +28,11 @@ function header(){
  $('language').disabled=moduleName==='academy';
  $('language').title=moduleName==='academy'?'The Academy is available in English. Other practice modules retain PT-BR / EN.':'';
  if(moduleName==='academy'){
-  document.title='Primitive Drawing — Interactive Academy | v0.4 test';
-  $('eyebrow').textContent='INTERACTIVE ACADEMY / 0.4 TEST';
+  document.title='Primitive Drawing — Object Drawing | v0.5 test';
+  $('eyebrow').textContent='OBJECT DRAWING / 0.5 TEST';
   $('headline').innerHTML='Build your drawing<br>from the foundations.';
-  $('intro').textContent='Twenty guided studies from line control to form construction.';
-  if($('betaNotice'))$('betaNotice').textContent='v0.4 test version · Separate from the public beta · Free, no sign-up.';
+  $('intro').textContent='Twenty-six guided studies from line control to object drawing.';
+  if($('betaNotice'))$('betaNotice').textContent='v0.5 test version · Separate from the public beta · Free, no sign-up.';
  }
 }
 

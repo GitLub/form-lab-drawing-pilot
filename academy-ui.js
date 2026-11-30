@@ -16,9 +16,9 @@ function store() {
   }
   return notebook;
 }
-function stateFor(key,record) {
+function stateFor(key,record,object) {
   if(!states.has(key))states.set(key,{
-    phase:0, medium:'screen', guides:true, step:3, compare:'Overlay', opacity:55,
+    phase:0, medium:'screen', guides:object?null:true, step:3, compare:'Overlay', opacity:55, hint:0, orbit:null,
     width:4,dashed:false,eraser:false,note:record?.note||'',difficulties:record?.difficulties.slice()||[]
   });
   return states.get(key);
@@ -58,7 +58,9 @@ function levelCard(level,done,next){
     (level.available?reviewed+' / '+group.length+' reviewed':'Planned')+'</span></div><h2>'+level.title+'</h2><p>'+level.description+'</p>'+
     (level.available?'<progress value="'+reviewed+'" max="'+group.length+'" aria-label="'+level.title+' progress"></progress><ol>'+
     group.map(l=>'<li><a href="#academy/'+l.id+'"'+(l===next?' class="ia-recommended"':'')+'><span>'+esc(l.title)+'</span><small>'+
-      (l===next?'Next':done.has(l.id)?'Reviewed':l.minutes+' min')+'</small></a></li>').join('')+'</ol>':'')+'</div></article>';
+      (l===next?'Next':done.has(l.id)?'Reviewed':l.minutes+' min')+'</small></a></li>').join('')+'</ol>':'')+
+    (level.number===7?'<details class="ia-advanced" id="advancedPreview"><summary>Preview · Rotated blocks</summary><div id="advancedBody"></div></details>':'')+
+    '</div></article>';
 }
 function overview(workspace){
   const data=store().get(), done=new Set(data.reviews.map(r=>r.id));
@@ -66,11 +68,13 @@ function overview(workspace){
   const recommended=next||L.lessons[0];
   const sample=L.create(L.lookup.get('box-structure'));
   workspace.innerHTML='<section class="ia-hero"><div class="ia-hero-copy"><p class="ia-caption">Interactive Academy</p>'+
-    '<h1>See the form.<br>Draw the structure.</h1><p>Build from confident lines to intersecting volumes. Practice each study on screen or on paper.</p>'+
-    '<a class="ia-primary" href="#academy/'+recommended.id+'">'+(next?(done.size?'Continue':'Start Level 1'):'Revisit the foundations')+' <span aria-hidden="true">→</span></a>'+
+    '<h1>See the form.<br>Draw the structure.</h1><p>Build everyday objects from simple forms. Every study lets you draw from a 3D model and compare against the same view.</p>'+
+    '<div class="ia-actions"><a class="ia-primary" href="#academy/'+recommended.id+'">'+(next?(done.size?'Continue':'Start Level 1'):'Revisit the foundations')+' <span aria-hidden="true">→</span></a>'+
+    '<a class="ia-secondary" href="#academy/confident-lines">Quick Practice <small>4 min</small></a></div>'+
     '<div class="ia-next"><strong>'+(next?'Next lesson':'Suggested review')+'</strong> '+esc(recommended.title)+'</div></div>'+
     '<div class="ia-hero-art" aria-hidden="true">'+svg(sample.frame,L.art(sample,'solution'),'')+
     '<div class="ia-caption"><span>Box construction</span><span>Width · Height · Depth</span></div></div></section>'+
+    '<details class="ia-demo" id="objectDemo"><summary>Rotate a 3D camera model</summary><div id="demoBody"></div></details>'+
     '<section class="ia-path" aria-labelledby="pathTitle"><div class="ia-path-head"><h2 id="pathTitle">Learning path</h2><div>'+
     '<label for="academyProgress">'+done.size+' of '+L.lessons.length+' lessons reviewed</label>'+
     '<progress id="academyProgress" value="'+done.size+'" max="'+L.lessons.length+'"></progress></div></div>'+
@@ -85,6 +89,29 @@ function overview(workspace){
     '<label for="backupInput">Or paste backup text</label><textarea id="backupInput" rows="3" spellcheck="false"></textarea>'+
     '<button id="previewImport">Review import</button><div id="importSummary"></div></section></div>'+
     '<button id="resetNotebook">Reset this notebook</button>'+statusBar+'</details>'+confirmDialog;
+  $('objectDemo').ontoggle=event=>{
+    const body=$('demoBody');
+    if(!event.target.open||body.firstElementChild)return;
+    const c=L.create(L.lookup.get('object-camera'));
+    body.innerHTML='<div class="ia-demo-drawing">'+svg(c.frame,L.art(c,'observe',{guides:false}),'Rotatable 3D camera drawing','role="img" id="demoCanvas"')+
+      '</div>'+orbitControls('demo',c,null,'The drawing is projected from a model of boxes and faceted cylinders.');
+    bindOrbit('demo',c,$('demoCanvas'),{guides:false,stage:3},null);
+  };
+  $('advancedPreview').ontoggle=event=>{
+    const body=$('advancedBody');
+    if(!event.target.open||body.firstElementChild)return;
+    body.innerHTML='<p>These blocks rotate around the same vertical direction. Amber marks their shared volume.</p>'+
+      '<div class="ia-actions" role="group" aria-label="Block setup">'+buttons(['Setup A','Setup B'],'Setup A','data-advanced')+'</div>'+
+      '<div class="ia-advanced-art" id="advancedArt"></div><p id="advancedMeasure" role="status"></p>';
+    function renderSetup(variant){
+      const drawing=root.FormAdvancedPreview.diagram(variant);
+      $('advancedArt').innerHTML=svg(drawing.frame,drawing.art,'The exact overlap of two upright blocks','role="img"');
+      $('advancedMeasure').textContent='Shared volume: '+drawing.volume.toFixed(3)+' cubic units (rounded).';
+      body.querySelectorAll('[data-advanced]').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===variant)));
+    }
+    body.querySelectorAll('[data-advanced]').forEach((button,i)=>button.onclick=()=>renderSetup(i));
+    renderSetup(0);
+  };
   storageStatus();
   $('exportDrawings').onchange=()=>{
     if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl=null;}
@@ -160,8 +187,11 @@ function getEditor(key){
   return editors.get(key);
 }
 const ink='<g data-ink fill="none" stroke="#183a73" stroke-linecap="round" stroke-linejoin="round"></g>';
+function showGuides(s){
+  return s.guides??(s.phase===1||(s.phase===0&&s.step<3));
+}
 function workspaceArt(c,s) {
-  const opts={guides:s.guides,stage:s.phase===0?s.step:3};
+  const opts={guides:showGuides(s),stage:s.phase===0?s.step:3,hint:s.hint};
   if(s.phase===0)return L.art(c,'observe',opts);
   if(s.phase===1)return L.art(c,'task',opts)+(s.medium==='screen'?ink:'');
   if(s.medium==='paper')return L.art(c,'solution',opts);
@@ -171,8 +201,72 @@ function workspaceArt(c,s) {
 function drawingSheet([x,y,w,h]){
   return '<rect class="ia-sheet" x="'+(x+.5)+'" y="'+(y+.5)+'" width="'+(w-1)+'" height="'+(h-1)+'"/>';
 }
-function legend(c) {
-  return L.legend(c).map(([klass,label])=>'<li><i class="ia-key ia-key-'+klass+'" aria-hidden="true"></i>'+label+'</li>').join('');
+function legend(c,s) {
+  return L.legend(c,s.phase,s.step).map(([klass,label])=>'<li><i class="ia-key ia-key-'+klass+'" aria-hidden="true"></i>'+label+'</li>').join('');
+}
+function constructionControls(c,s){
+  if(s.phase!==0)return '';
+  let names, values=[1,2,3];
+  if(c.kind==='object')names=['Primary solids','Construction','Final contour'];
+  else if(c.edges)names=['First family','Visible structure','Complete construction'];
+  else if(c.parts){names=['Starting volumes','Target construction'];values=[1,3];}
+  else return '';
+  return '<div class="ia-construction'+(c.kind==='object'?' ia-object-stages':'')+'" role="group" aria-label="Construction steps">'+names.map((name,i)=>
+    '<button data-build="'+values[i]+'" aria-pressed="'+(s.step===values[i])+'"><span class="ia-step-number">'+
+      (i+1)+'</span> '+name+'</button>').join('')+'</div>';
+}
+function hintControls(c,s){
+  if(s.phase!==1)return '';
+  const tips=hints(c);
+  return '<div class="ia-hints"><div id="hintList" role="status">'+hintList(tips,s.hint)+
+    '</div><button id="nextHint" aria-controls="hintList" aria-disabled="'+(s.hint>=tips.length)+'">'+
+    (s.hint>=tips.length?'All hints shown':s.hint?'Next hint':'Show a hint')+'</button></div>';
+}
+function hints(c){
+  const tips=c.item.hints||[c.item.goal,c.item.steps[2]];
+  return c.kind==='object'?[...tips,'The green dots mark two landmarks on the missing parts.']:tips;
+}
+function hintList(tips,count){
+  return count?'<ol>'+tips.slice(0,count).map(tip=>'<li>'+esc(tip)+'</li>').join('')+'</ol>':'';
+}
+function orbitControls(prefix,c,angles,description){
+  const {yaw,pitch}=angles||c.view;
+  return '<fieldset class="ia-orbit"><legend>Rotate reference</legend><p>'+description+'</p>'+
+    '<label for="'+prefix+'Yaw">Turn left or right <output id="'+prefix+'YawValue">'+yaw+'°</output></label>'+
+    '<input id="'+prefix+'Yaw" type="range" min="-75" max="75" value="'+yaw+'">'+
+    '<label for="'+prefix+'Pitch">Tilt up or down <output id="'+prefix+'PitchValue">'+pitch+'°</output></label>'+
+    '<input id="'+prefix+'Pitch" type="range" min="-60" max="40" value="'+pitch+'">'+
+    '<button id="'+prefix+'Reset">Restore original view</button></fieldset>';
+}
+function bindOrbit(prefix,c,canvas,options,onRotate){
+  const yaw=$(prefix+'Yaw'),pitch=$(prefix+'Pitch'), reset=$(prefix+'Reset');
+  let scheduled=false;
+  function display(angles){
+    if(!canvas.isConnected)return;
+    const ref=angles?L.orbit(c,angles.yaw,angles.pitch):c;
+    canvas.setAttribute('viewBox',ref.frame.join(' '));
+    canvas.innerHTML='<title>'+esc(canvas.getAttribute('aria-label'))+'</title>'+drawingSheet(ref.frame)+L.art(ref,'observe',options);
+  }
+  function update(){
+    const angles={yaw:Number(yaw.value),pitch:Number(pitch.value)};
+    for(const [id,angle] of [['Yaw',angles.yaw],['Pitch',angles.pitch]])$(prefix+id+'Value').value=angle+'°';
+    const neutral=angles.yaw===c.view.yaw&&angles.pitch===c.view.pitch;
+    onRotate?.(neutral?null:angles);
+    return neutral?null:angles;
+  }
+  yaw.oninput=pitch.oninput=()=>{
+    update();
+    if(scheduled)return;
+    scheduled=true;
+    requestAnimationFrame(()=>{
+      scheduled=false;
+      if(canvas.isConnected)display(update());
+    });
+  };
+  reset.onclick=()=>{
+    yaw.value=c.view.yaw; pitch.value=c.view.pitch;
+    display(update());
+  };
 }
 function geometryNotes(c,s) {
   if(c.kind==='perspective'&&s.guides&&s.phase!==1){
@@ -207,10 +301,13 @@ function renderLesson(workspace,lesson,focus,notice) {
   leave();
   const data=store().get(),record=reviewed(data,lesson);
   const variant=variants.get(lesson.id)||0, key=N.instance(lesson.id,variant);
-  const c=L.create(lesson,variant), s=stateFor(key,record), model=getEditor(key);
+  const c=L.create(lesson,variant), object=c.kind==='object';
+  const s=stateFor(key,record,object), model=getEditor(key);
   const index=L.lessons.indexOf(lesson), next=L.lessons[index+1], previous=L.lessons[index-1];
   const current=phases[s.phase], level=L.levels[lesson.level-1], drawing=s.phase===1&&s.medium==='screen';
   const stageLabel=(s.phase===2?'Comparison':current)+' diagram: '+lesson.title;
+  const shown=s.phase===0&&s.orbit?L.orbit(c,s.orbit.yaw,s.orbit.pitch):c;
+  const legendItems=legend(c,s);
   const guideHelp=s.phase===0&&c.edges?(s.step===1?'Start with one family.':s.step===2?'Add the other visible directions.':'Read hidden edges and construction lines.'):'';
   workspace.innerHTML='<article class="ia-lesson"><nav class="ia-breadcrumb" aria-label="Lesson location"><a href="#academy">← Learning path</a><span>Level '+lesson.level+' · '+level.title+'</span></nav>'+
     '<div class="ia-heading"><div><h1>'+esc(lesson.title)+'</h1><p>'+lesson.minutes+' min'+(record?' · Reviewed':'')+'</p></div>'+
@@ -219,22 +316,21 @@ function renderLesson(workspace,lesson,focus,notice) {
     '<div class="ia-work"><section class="ia-board" aria-label="'+esc(stageLabel)+'"><div class="ia-board-head">'+
     '<p>'+esc(lesson.steps[s.phase])+'</p><div class="ia-actions ia-view-tools">'+
     (s.phase!==0?'<div class="ia-segment" role="group" aria-label="Practice medium">'+buttons(['Screen','Paper'],s.medium==='paper'?'Paper':'Screen','data-medium')+'</div>':'')+
-    '<button id="guideToggle" aria-pressed="'+s.guides+'">Guides</button></div></div>'+
+    '<button id="guideToggle" aria-pressed="'+showGuides(s)+'">Guides</button></div></div>'+
+    (object?constructionControls(c,s):'')+
     (drawing?drawTools(s):'')+
     (s.phase===2&&s.medium==='screen'?'<div class="ia-toolbar"><div class="ia-segment" role="group" aria-label="Comparison view">'+
     buttons(compareViews,s.compare,'data-compare')+'</div>'+(s.compare==='Overlay'?'<label for="solutionOpacity">Solution opacity <input id="solutionOpacity" type="range" min="0" max="100" value="'+s.opacity+'"> <output id="opacityValue" for="solutionOpacity">'+s.opacity+'%</output></label>':'')+'</div>':'')+
-    '<div class="ia-stage'+(drawing?' ia-drawing':'')+'">'+svg(c.frame,drawingSheet(c.frame)+workspaceArt(c,s),stageLabel,'id="academyCanvas" role="'+(drawing?'group':'img')+'"')+
+    '<div class="ia-stage'+(drawing?' ia-drawing':'')+'">'+svg(shown.frame,drawingSheet(shown.frame)+workspaceArt(shown,s),stageLabel,'id="academyCanvas" role="'+(drawing?'group':'img')+'"')+
     (s.phase===1&&c.kind==='memory'?'<span class="ia-cover">Reference covered</span>':'')+'</div>'+
     '<div class="ia-board-foot">'+(s.medium==='paper'&&s.phase!==0?'<button id="printStudy">Print diagram</button>':
     drawing?'<span>Draw inside the board. The eraser removes whole strokes.</span>':'<span>'+esc(guideHelp)+'</span>')+statusBar+'</div></section>'+
     '<aside class="ia-sidebar" aria-label="'+current+' instructions">'+
-    (s.phase===0&&c.edges?'<div class="ia-construction"><label for="buildStep">Construction step</label>'+
-      '<select id="buildStep"><option value="1"'+(s.step===1?' selected':'')+'>1 · First edge family</option><option value="2"'+(s.step===2?' selected':'')+'>2 · Visible structure</option><option value="3"'+(s.step===3?' selected':'')+'>3 · Complete construction</option></select></div>':'')+
-    (s.phase===0&&c.parts?'<div class="ia-construction"><label for="buildStep">Construction step</label>'+
-      '<select id="buildStep"><option value="1"'+(s.step===1?' selected':'')+'>1 · Starting volumes</option><option value="3"'+(s.step!==1?' selected':'')+'>2 · Target construction</option></select></div>':'')+
+    (object?'':constructionControls(c,s))+hintControls(c,s)+
     (s.phase===2?'<p class="ia-explanation">'+esc(lesson.explanation)+'</p>'+reviewForm(lesson,s,record):'')+
     geometryNotes(c,s)+
-    (legend(c)?'<ul class="ia-legend" aria-label="Diagram legend">'+legend(c)+'</ul>':'')+
+    (legendItems?'<ul class="ia-legend" aria-label="Diagram legend">'+legendItems+'</ul>':'')+
+    (s.phase===0&&c.kind==='object'?orbitControls('lessonOrbit',c,s.orbit,'Explore any angle here. Draw and Compare keep the selected exercise view.'):'')+
     (s.phase<2?'<button id="advancePhase" class="ia-primary">'+(s.phase===0?'Start drawing':'Compare with solution')+' <span aria-hidden="true">→</span></button>':'')+
     '</aside></div><div class="ia-lesson-nav">'+(previous?'<a href="#academy/'+previous.id+'">← Previous lesson</a>':'<span></span>')+
     '<a href="#academy'+(next?'/'+next.id:'')+'">'+(next?'Next lesson':'Learning path')+' →</a></div></article>'+confirmDialog;
@@ -248,12 +344,24 @@ function renderLesson(workspace,lesson,focus,notice) {
   for(const b of workspace.querySelectorAll('[data-compare]'))b.onclick=()=>{
     s.compare=compareViews[Number(b.dataset.compare)];rerender('[data-compare="'+b.dataset.compare+'"]');
   };
-  $('guideToggle').onclick=()=>{s.guides=!s.guides;rerender('#guideToggle');};
+  $('guideToggle').onclick=()=>{s.guides=!showGuides(s);rerender('#guideToggle');};
   if($('variation'))$('variation').onchange=event=>{
     variants.set(lesson.id,Number(event.target.value));
     rerender('#variation','This variation has its own drawing.');
   };
-  if($('buildStep'))$('buildStep').onchange=event=>{s.step=Number(event.target.value);rerender('#buildStep');};
+  for(const b of workspace.querySelectorAll('[data-build]'))b.onclick=()=>{
+    s.step=Number(b.dataset.build);rerender('[data-build="'+s.step+'"]');
+  };
+  if($('lessonOrbitYaw'))bindOrbit('lessonOrbit',c,$('academyCanvas'),{guides:showGuides(s),stage:s.step},angles=>{s.orbit=angles;});
+  if($('nextHint'))$('nextHint').onclick=()=>{
+    const button=$('nextHint'), tips=hints(c);
+    if(s.hint>=tips.length)return;
+    s.hint++;
+    $('hintList').innerHTML=hintList(tips,s.hint);
+    button.textContent=s.hint===tips.length?'All hints shown':'Next hint';
+    button.setAttribute('aria-disabled',String(s.hint===tips.length));
+    if(c.kind==='object'&&s.hint===3)$('academyCanvas').insertAdjacentHTML('beforeend','<g data-hint-landmarks>'+root.FormObjectLessons.hintAnchor(c)+'</g>');
+  };
   if($('printStudy'))$('printStudy').onclick=()=>root.print();
   if($('solutionOpacity'))$('solutionOpacity').oninput=event=>{
     s.opacity=Number(event.target.value);

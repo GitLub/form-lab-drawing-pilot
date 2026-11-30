@@ -1,3 +1,10 @@
+# Object Drawing v0.5 test
+
+- Added six objects with one shared 3D model for observation, partial reconstruction and comparison.
+- Added numbered construction steps, progressive hints and an independently rotatable reference with restore.
+- Added Quick Practice, a lazy camera demo, and a rotated-block overlap preview for Level 7.
+- Added a versioned notebook key with automatic migration of prior progress and drawings on the same origin.
+
 # Interactive Academy v0.4 test
 
 - Illustrated learning path, recommended lesson and a compact Observe, Draw, Compare workspace.

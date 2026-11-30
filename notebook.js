@@ -4,7 +4,8 @@
 const node = typeof module === 'object' && module.exports;
 const L = node ? require('./interactive-lessons.js') : root.FormInteractiveLessons;
 const legacy = node ? require('./academy.js') : root.FormAcademy;
-const key = 'formlab.v04.notebook';
+const key = 'formlab.v05.notebook';
+const previousKey = 'formlab.v04.notebook';
 const maxSize = 1900000;
 const maxStrokes = 150;
 const maxPoints = 8000;
@@ -86,7 +87,8 @@ function create(storage) {
   let data = empty(), available = true, prior = null;
   try {
     prior=storage.getItem(key);
-    data=prior===null?fromLegacy(JSON.parse(storage.getItem(legacy.key)||'null')):decode(prior);
+    const previous=prior===null?storage.getItem(previousKey):null;
+    data=prior!==null?decode(prior):previous!==null?decode(previous):fromLegacy(JSON.parse(storage.getItem(legacy.key)||'null'));
   } catch { available=false; }
   function update(build, rejectOnFailure=false) {
     const next=build(data);
