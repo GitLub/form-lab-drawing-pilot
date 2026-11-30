@@ -1,10 +1,10 @@
 {
   "name": "primitive-drawing-beta",
-  "version": "0.2.1-beta.1",
+  "version": "0.3.0-alpha.1",
   "private": true,
-  "description": "Primitive Drawing — The Drawing Gym for Artists, free bilingual beta",
+  "description": "Primitive Drawing Learning Academy — isolated English test release",
   "scripts": {
-    "test": "node tests.cjs && node tests-v02.cjs && node tests-ui.cjs",
+    "test": "node tests.cjs && node tests-v02.cjs && node tests-ui.cjs && node tests-academy.cjs",
     "build": "node build.cjs",
     "start": "node preview.cjs"
   }
