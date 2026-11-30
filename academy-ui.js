@@ -68,7 +68,7 @@ function overview(workspace){
   const recommended=next||L.lessons[0];
   const sample=L.create(L.lookup.get('box-structure'));
   workspace.innerHTML='<section class="ia-hero"><div class="ia-hero-copy"><p class="ia-caption">Interactive Academy</p>'+
-    '<h1>See the form.<br>Draw the structure.</h1><p>Build everyday objects from simple forms. Every study lets you draw from a 3D model and compare against the same view.</p>'+
+    '<h1>See the form.<br>Draw the structure.</h1><p>Build everyday objects and solve intersections from simple forms. Draw against a fixed geometric view and compare your construction.</p>'+
     '<div class="ia-actions"><a class="ia-primary" href="#academy/'+recommended.id+'">'+(next?(done.size?'Continue':'Start Level 1'):'Revisit the foundations')+' <span aria-hidden="true">→</span></a>'+
     '<a class="ia-secondary" href="#academy/confident-lines">Quick Practice <small>4 min</small></a></div>'+
     '<div class="ia-next"><strong>'+(next?'Next lesson':'Suggested review')+'</strong> '+esc(recommended.title)+'</div></div>'+
@@ -122,7 +122,7 @@ function overview(workspace){
   $('makeBackup').onclick=()=>{
     if(backupUrl)URL.revokeObjectURL(backupUrl);
     const data=store().encode($('exportDrawings').checked);
-    backupUrl=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    backupUrl=URL.createObjectURL(N.backupBlob(data));
     $('downloadBackup').href=backupUrl;
     $('backupOutput').value=data;
     $('downloadBackup').hidden=$('backupLabel').hidden=$('backupOutput').hidden=false;
@@ -130,31 +130,33 @@ function overview(workspace){
     $('downloadBackup').focus();
   };
   let pending=null, request=0;
-  function preview(text){
+  function clearPreview(){
     pending=null;
     $('importSummary').replaceChildren();
-    try{
-      pending=N.decode(text);
-      const count=N.conflicts(store().get(),pending);
-      $('importSummary').innerHTML='<p>'+pending.reviews.length+' lesson records · '+Object.keys(pending.drawings).length+
-        ' drawings. '+(count.reviews+count.drawings?'Matching records are kept by default.':'Ready to merge.')+'</p>'+
-        '<div class="ia-actions"><button id="mergeBackup">Import and keep existing</button>'+
-        (count.reviews+count.drawings?'<button id="replaceBackup">Replace matching items…</button>':'')+'</div>';
-      $('mergeBackup').onclick=()=>apply(false);
-      if($('replaceBackup'))$('replaceBackup').onclick=()=>confirmAction('Replace matching items?','Only matching lesson records and drawings will be replaced. Export your current notebook first if you need a copy.',()=>apply(true));
-      $('mergeBackup').focus();
-    }catch(error){status(error.message);}
   }
-  $('backupInput').oninput=()=>{request++;pending=null;$('importSummary').replaceChildren();};
-  $('previewImport').onclick=()=>{request++;preview($('backupInput').value);};
+  function preview(data){
+    pending=data;
+    const count=N.conflicts(store().get(),pending);
+    $('importSummary').innerHTML='<p>'+pending.reviews.length+' lesson records · '+Object.keys(pending.drawings).length+
+      ' drawings. '+(count.reviews+count.drawings?'Matching records are kept by default.':'Ready to merge.')+'</p>'+
+      '<div class="ia-actions"><button id="mergeBackup">Import and keep existing</button>'+
+      (count.reviews+count.drawings?'<button id="replaceBackup">Replace matching items…</button>':'')+'</div>';
+    $('mergeBackup').onclick=()=>apply(false);
+    if($('replaceBackup'))$('replaceBackup').onclick=()=>confirmAction('Replace matching items?','Only matching lesson records and drawings will be replaced. Export your current notebook first if you need a copy.',()=>apply(true));
+    $('mergeBackup').focus();
+  }
+  $('backupInput').oninput=()=>{request++;clearPreview();};
+  $('previewImport').onclick=()=>{
+    request++;clearPreview();
+    try {preview(N.decode($('backupInput').value));}catch(error){status(error.message);}
+  };
   $('backupFile').onchange=async event=>{
     const file=event.target.files[0], ticket=++request;
     if(!file)return;
-    pending=null;$('importSummary').replaceChildren();
+    clearPreview();
     try {
-      if(file.size>N.maxSize*4)throw Error('This file exceeds the notebook size limit.');
-      const content=await file.text();
-      if(ticket===request&&$('backupFile')===event.target)preview(content);
+      const data=await N.readBackupFile(file);
+      if(ticket===request&&$('backupFile')===event.target)preview(data);
     }catch(error){if(ticket===request&&$('backupFile')===event.target)status(error.message);}
     finally {event.target.value='';}
   };
@@ -204,14 +206,16 @@ function drawingSheet([x,y,w,h]){
 function legend(c,s) {
   return L.legend(c,s.phase,s.step).map(([klass,label])=>'<li><i class="ia-key ia-key-'+klass+'" aria-hidden="true"></i>'+label+'</li>').join('');
 }
+const spatial=c=>c.kind==='object'||c.kind==='advanced';
 function constructionControls(c,s){
   if(s.phase!==0)return '';
   let names, values=[1,2,3];
   if(c.kind==='object')names=['Primary solids','Construction','Final contour'];
+  else if(c.kind==='advanced')names=['First solid','Input construction','Result'];
   else if(c.edges)names=['First family','Visible structure','Complete construction'];
   else if(c.parts){names=['Starting volumes','Target construction'];values=[1,3];}
   else return '';
-  return '<div class="ia-construction'+(c.kind==='object'?' ia-object-stages':'')+'" role="group" aria-label="Construction steps">'+names.map((name,i)=>
+  return '<div class="ia-construction'+(spatial(c)?' ia-object-stages':'')+'" role="group" aria-label="Construction steps">'+names.map((name,i)=>
     '<button data-build="'+values[i]+'" aria-pressed="'+(s.step===values[i])+'"><span class="ia-step-number">'+
       (i+1)+'</span> '+name+'</button>').join('')+'</div>';
 }
@@ -224,7 +228,7 @@ function hintControls(c,s){
 }
 function hints(c){
   const tips=c.item.hints||[c.item.goal,c.item.steps[2]];
-  return c.kind==='object'?[...tips,'The green dots mark two landmarks on the missing parts.']:tips;
+  return spatial(c)?[...tips,'The green dots mark two landmarks on the missing construction.']:tips;
 }
 function hintList(tips,count){
   return count?'<ol>'+tips.slice(0,count).map(tip=>'<li>'+esc(tip)+'</li>').join('')+'</ol>':'';
@@ -301,8 +305,8 @@ function renderLesson(workspace,lesson,focus,notice) {
   leave();
   const data=store().get(),record=reviewed(data,lesson);
   const variant=variants.get(lesson.id)||0, key=N.instance(lesson.id,variant);
-  const c=L.create(lesson,variant), object=c.kind==='object';
-  const s=stateFor(key,record,object), model=getEditor(key);
+  const c=L.create(lesson,variant), modelView=spatial(c);
+  const s=stateFor(key,record,modelView), model=getEditor(key);
   const index=L.lessons.indexOf(lesson), next=L.lessons[index+1], previous=L.lessons[index-1];
   const current=phases[s.phase], level=L.levels[lesson.level-1], drawing=s.phase===1&&s.medium==='screen';
   const stageLabel=(s.phase===2?'Comparison':current)+' diagram: '+lesson.title;
@@ -311,13 +315,14 @@ function renderLesson(workspace,lesson,focus,notice) {
   const guideHelp=s.phase===0&&c.edges?(s.step===1?'Start with one family.':s.step===2?'Add the other visible directions.':'Read hidden edges and construction lines.'):'';
   workspace.innerHTML='<article class="ia-lesson"><nav class="ia-breadcrumb" aria-label="Lesson location"><a href="#academy">← Learning path</a><span>Level '+lesson.level+' · '+level.title+'</span></nav>'+
     '<div class="ia-heading"><div><h1>'+esc(lesson.title)+'</h1><p>'+lesson.minutes+' min'+(record?' · Reviewed':'')+'</p></div>'+
-    (lesson.variants>1?'<label for="variation">Variation <select id="variation"><option value="0"'+(variant===0?' selected':'')+'>A</option><option value="1"'+(variant===1?' selected':'')+'>B</option></select></label>':'')+'</div>'+
+    (lesson.variants>1?'<label for="variation">Variation <select id="variation">'+Array.from({length:lesson.variants},(_,i)=>
+      '<option value="'+i+'"'+(variant===i?' selected':'')+'>'+['A','B','C · Curved handle'][i]+'</option>').join('')+'</select></label>':'')+'</div>'+
     '<div class="ia-phase" role="group" aria-label="Exercise stage">'+buttons(phases,current,'data-phase')+'</div>'+
     '<div class="ia-work"><section class="ia-board" aria-label="'+esc(stageLabel)+'"><div class="ia-board-head">'+
-    '<p>'+esc(lesson.steps[s.phase])+'</p><div class="ia-actions ia-view-tools">'+
+    '<p>'+esc(c.item.steps[s.phase])+'</p><div class="ia-actions ia-view-tools">'+
     (s.phase!==0?'<div class="ia-segment" role="group" aria-label="Practice medium">'+buttons(['Screen','Paper'],s.medium==='paper'?'Paper':'Screen','data-medium')+'</div>':'')+
     '<button id="guideToggle" aria-pressed="'+showGuides(s)+'">Guides</button></div></div>'+
-    (object?constructionControls(c,s):'')+
+    (modelView?constructionControls(c,s):'')+
     (drawing?drawTools(s):'')+
     (s.phase===2&&s.medium==='screen'?'<div class="ia-toolbar"><div class="ia-segment" role="group" aria-label="Comparison view">'+
     buttons(compareViews,s.compare,'data-compare')+'</div>'+(s.compare==='Overlay'?'<label for="solutionOpacity">Solution opacity <input id="solutionOpacity" type="range" min="0" max="100" value="'+s.opacity+'"> <output id="opacityValue" for="solutionOpacity">'+s.opacity+'%</output></label>':'')+'</div>':'')+
@@ -326,11 +331,11 @@ function renderLesson(workspace,lesson,focus,notice) {
     '<div class="ia-board-foot">'+(s.medium==='paper'&&s.phase!==0?'<button id="printStudy">Print diagram</button>':
     drawing?'<span>Draw inside the board. The eraser removes whole strokes.</span>':'<span>'+esc(guideHelp)+'</span>')+statusBar+'</div></section>'+
     '<aside class="ia-sidebar" aria-label="'+current+' instructions">'+
-    (object?'':constructionControls(c,s))+hintControls(c,s)+
-    (s.phase===2?'<p class="ia-explanation">'+esc(lesson.explanation)+'</p>'+reviewForm(lesson,s,record):'')+
+    (modelView?'':constructionControls(c,s))+hintControls(c,s)+
+    (s.phase===2?'<p class="ia-explanation">'+esc(c.item.explanation)+'</p>'+reviewForm(lesson,s,record):'')+
     geometryNotes(c,s)+
     (legendItems?'<ul class="ia-legend" aria-label="Diagram legend">'+legendItems+'</ul>':'')+
-    (s.phase===0&&c.kind==='object'?orbitControls('lessonOrbit',c,s.orbit,'Explore any angle here. Draw and Compare keep the selected exercise view.'):'')+
+    (s.phase===0&&modelView?orbitControls('lessonOrbit',c,s.orbit,'Explore any angle here. Draw and Compare keep the selected exercise view.'):'')+
     (s.phase<2?'<button id="advancePhase" class="ia-primary">'+(s.phase===0?'Start drawing':'Compare with solution')+' <span aria-hidden="true">→</span></button>':'')+
     '</aside></div><div class="ia-lesson-nav">'+(previous?'<a href="#academy/'+previous.id+'">← Previous lesson</a>':'<span></span>')+
     '<a href="#academy'+(next?'/'+next.id:'')+'">'+(next?'Next lesson':'Learning path')+' →</a></div></article>'+confirmDialog;
@@ -360,7 +365,7 @@ function renderLesson(workspace,lesson,focus,notice) {
     $('hintList').innerHTML=hintList(tips,s.hint);
     button.textContent=s.hint===tips.length?'All hints shown':'Next hint';
     button.setAttribute('aria-disabled',String(s.hint===tips.length));
-    if(c.kind==='object'&&s.hint===3)$('academyCanvas').insertAdjacentHTML('beforeend','<g data-hint-landmarks>'+root.FormObjectLessons.hintAnchor(c)+'</g>');
+    if(modelView&&s.hint===3)$('academyCanvas').insertAdjacentHTML('beforeend','<g data-hint-landmarks>'+L.hintAnchor(c)+'</g>');
   };
   if($('printStudy'))$('printStudy').onclick=()=>root.print();
   if($('solutionOpacity'))$('solutionOpacity').oninput=event=>{

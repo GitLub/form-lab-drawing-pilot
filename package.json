@@ -1,10 +1,10 @@
 {
   "name": "primitive-drawing-beta",
-  "version": "0.5.0-alpha.1",
+  "version": "0.6.0-rc.1",
   "private": true,
-  "description": "Primitive Drawing Object Drawing — isolated English test release",
+  "description": "Primitive Drawing Advanced Construction — isolated English test release",
   "scripts": {
-    "test": "node tests.cjs && node tests-v02.cjs && node tests-ui.cjs && node tests-academy.cjs && node tests-interactive.cjs && node tests-objects.cjs",
+    "test": "node tests.cjs && node tests-v02.cjs && node tests-ui.cjs && node tests-academy.cjs && node tests-interactive.cjs && node tests-objects.cjs && node tests-advanced.cjs",
     "build": "node build.cjs",
     "start": "node preview.cjs"
   }

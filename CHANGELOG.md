@@ -1,3 +1,10 @@
+# Advanced Construction v0.6 release candidate
+
+- Added six Advanced Construction studies in two validated setups each.
+- Refined projected curves, line weights, hidden intervals and joins in Object Drawing.
+- Added the curved mug handle as a third variation while keeping existing drawing frames.
+- Added v0.5 notebook migration and a file-level JSON backup regression.
+
 # Object Drawing v0.5 test
 
 - Added six objects with one shared 3D model for observation, partial reconstruction and comparison.

@@ -12,8 +12,8 @@ const paths = markup=>new Set([...markup.matchAll(/<path data-feature="[^"]+" da
 const allPts = edges=>edges.flatMap(e=>e.points);
 
 eq(L.lessons.slice(0,12).map(l=>l.id), legacy.lessons.map(l=>l.id), 'retain all 12 lesson routes');
-eq(L.levels.filter(l=>l.available).map(l=>l.number),[1,2,3,4,5,6]);
-eq(new Set(L.lessons.map(l=>l.id)).size,26);
+eq(L.levels.filter(l=>l.available).map(l=>l.number),[1,2,3,4,5,6,7]);
+eq(new Set(L.lessons.map(l=>l.id)).size,32);
 for(const level of L.levels)check(L.hero(level.number).art.length>100,'illustration for each level');
 for(const lesson of L.lessons){
   eq(lesson.steps.length,3);
@@ -180,4 +180,4 @@ eq(editor.get().length,1,'canceled eraser preserves prior drawing');
 pad.destroy();
 eq(svg.onpointerdown,null);
 
-console.log('PASS Interactive Academy: '+checks+' checks across all 26 lessons, projection, exact construction, persistence, consent-aware export/import and drawing tools.');
+console.log('PASS Interactive Academy: '+checks+' checks across all 32 lessons, projection, exact construction, persistence, consent-aware export/import and drawing tools.');

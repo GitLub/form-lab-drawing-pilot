@@ -6,6 +6,7 @@ const base = node ? require('./academy.js') : root.FormAcademy;
 const G = node ? require('./geometry.js') : root.FormGeometry;
 const H = node ? require('./guides.js') : root.FormGuides;
 const O = node ? require('./object-lessons.js') : root.FormObjectLessons;
+const A = node ? require('./advanced-lessons.js') : root.FormAdvancedLessons;
 const eye = {shape:'cube', projection:'orthographic', yaw:32, pitch:-23, roll:0};
 const colors = ['#8a4618', '#634481', '#14635b'];
 const patterns = ['18 4', '8 4', '2 4'];
@@ -82,11 +83,12 @@ const condensed = [
 ];
 const lessons = base.lessons.map((item,index)=>({
   ...item, steps:condensed[index], variants:index === 4 || (index >= 8 && index <= 10) ? 2 : 1
-})).concat(added,O.lessons);
+})).concat(added,O.lessons,A.lessons);
 const levels = base.levels.map(level=>{
   if (level.number===4) return {...level,available:true,description:'Turn, remember and reconstruct solids.'};
   if (level.number===5) return {...level,available:true,description:'Stack, divide, align and intersect volumes.'};
   if (level.number===6) return {...level,available:true,description:'Build cameras, cups, furniture and vehicles from solids.'};
+  if (level.number===7) return {...level,available:true,description:'Construct intersections and assemble complex forms.'};
   return {...level, description:level.description.replace(/^Planned: /,'').replace(/^./,s=>s.toUpperCase())};
 });
 const lookup = new Map(lessons.map(item=>[item.id,item]));
@@ -148,9 +150,10 @@ function modelPoints(v) {
 
 function create(item,variant=0) {
   const {kind}=item.visual;
-  if(kind==='object'){
+  if(kind==='object'||kind==='advanced'){
     const key=item.id+'@'+variant;
-    if(!lockedObjects.has(key))lockedObjects.set(key,O.create(item,variant,frameFor));
+    const library=kind==='object'?O:A;
+    if(!lockedObjects.has(key))lockedObjects.set(key,library.create(item,variant,frameFor));
     return lockedObjects.get(key);
   }
   const c={item,variant,kind:item.id==='box-structure'?'box':kind,frame:[0,0,800,560]};
@@ -267,6 +270,7 @@ function cubeArt(c,solution,guides,stage) {
 }
 function art(c, phase, {guides=true, stage=3,hint=0}={}) {
   if(c.kind==='object')return O.art(c,phase,{guides,stage,hint});
+  if(c.kind==='advanced')return A.art(c,phase,{guides,stage,hint});
   const solution=phase!=='task';
   if(c.kind==='comparison'||c.kind==='warm') {
     if(c.kind==='comparison'&&phase==='task')return '<text x="200" y="510" text-anchor="middle" font-size="18">Perspective</text><text x="600" y="510" text-anchor="middle" font-size="18">Orthographic</text><path d="M400 70V480" stroke="#829188" stroke-dasharray="5 6"/>';
@@ -318,11 +322,16 @@ function hero(level) {
     const a=create(lookup.get('object-camera'));
     return {frame:a.frame,art:art(a,'observe',{guides:false})};
   }
+  if(level===7){
+    const a=create(lookup.get('advanced-rotated-boxes'));
+    return {frame:a.frame,art:art(a,'solution',{guides:false})};
+  }
   const c=create(lookup.get(items[level-1]||'three-point'));
   return {frame:c.frame,art:art(c,'solution',{guides:level===1||level===3})};
 }
 function legend(c,phase=0,stage=3) {
   if(c.kind==='object')return O.legend(phase,stage);
+  if(c.kind==='advanced')return A.legend(phase);
   if (c.parts)return [['wire','Dotted · transparent construction'],['target','Amber · target volume or section']];
   if (c.edges)return [['x',names[0]],['y',names[1]],['z',names[2]],['hidden','Short dashes · hidden'],...(c.missing?[['missing','Omitted · complete in Draw']]:[])];
   if (c.kind==='solid'||c.kind==='memory'||c.kind==='tilt')return [['visible','Dark · visible'],['hidden','Short dashes · hidden'],['wire','Green · guide axis when applicable']];
@@ -330,9 +339,10 @@ function legend(c,phase=0,stage=3) {
 }
 
 function orbit(c,yaw,pitch){
-  return O.create(c.item,c.variant,frameFor,{...c.view,yaw,pitch});
+  return (c.kind==='advanced'?A:O).create(c.item,c.variant,frameFor,{...c.view,yaw,pitch});
 }
-const api={lessons,levels,lookup,create,art,hero,legend,overlap,boxEdges,construction,orbit};
+function hintAnchor(c){return (c.kind==='advanced'?A:O).hintAnchor(c);}
+const api={lessons,levels,lookup,create,art,hero,legend,overlap,boxEdges,construction,orbit,hintAnchor};
 root.FormInteractiveLessons=api;
 if(node)module.exports=api;
 })(globalThis);

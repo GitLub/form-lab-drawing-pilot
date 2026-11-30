@@ -94,6 +94,7 @@ progress::-webkit-progress-value { background:var(--ia-green); }
 .ia-heading h1 { font:500 clamp(28px,4vw,46px)/1.06 Georgia,serif; margin:0; letter-spacing:-.025em; }
 .ia-heading p { margin:3px 0 0; color:var(--ia-muted); font-size:12px; }
 .ia-heading label { white-space:nowrap; color:var(--ia-muted); }
+.ia-heading select { max-width:min(42vw,170px); }
 .ia-phase { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin:0 0 8px; }
 .ia-phase button { background:var(--ia-paper); }
 .ia-phase button[aria-pressed=true], .ia-toolbar button[aria-pressed=true], .ia-view-tools button[aria-pressed=true] {

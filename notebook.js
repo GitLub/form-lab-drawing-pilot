@@ -4,8 +4,8 @@
 const node = typeof module === 'object' && module.exports;
 const L = node ? require('./interactive-lessons.js') : root.FormInteractiveLessons;
 const legacy = node ? require('./academy.js') : root.FormAcademy;
-const key = 'formlab.v05.notebook';
-const previousKey = 'formlab.v04.notebook';
+const key = 'formlab.v06.notebook';
+const previousKeys = ['formlab.v05.notebook','formlab.v04.notebook'];
 const maxSize = 1900000;
 const maxStrokes = 150;
 const maxPoints = 8000;
@@ -19,7 +19,7 @@ function instance(id,variant) { return id+'@'+variant; }
 function validInstance(k) {
   const [id, num, ...extra] = k.split('@');
   const lesson = L.lookup.get(id);
-  return !!lesson && !extra.length && (num==='0'||(num==='1'&&lesson.variants===2));
+  return !!lesson&&!extra.length&&/^[0-9]$/.test(num||'')&&Number(num)<lesson.variants;
 }
 function validPoint(p) {
   return Array.isArray(p) && p.length===2 && p.every((n,i)=>Number.isFinite(n) && n>=0 && n<=[800,560][i]);
@@ -51,7 +51,8 @@ function normalize(raw) {
   if (raw?.schema===1&&Array.isArray(raw.completed))return fromLegacy(raw);
   if (!isObject(raw)||raw.schema!==2||!Array.isArray(raw.reviews)||!isObject(raw.drawings))
     throw Error('Choose an Academy notebook or v0.3 progress file.');
-  if(raw.reviews.length>100||Object.keys(raw.drawings).length>60)throw Error('This notebook exceeds the record limit.');
+  if(raw.reviews.length>100||Object.keys(raw.drawings).length>L.lessons.reduce((sum,lesson)=>sum+lesson.variants,0))
+    throw Error('This notebook exceeds the record limit.');
   const reviews=new Map();
   for(const r of raw.reviews)reviews.set(r.id,reviewEntry(r));
   const drawings={};
@@ -67,6 +68,11 @@ function decode(text) {
   let raw;
   try {raw=JSON.parse(text);}catch{throw Error('This backup is not valid JSON.');}
   return normalize(raw);
+}
+function backupBlob(text){return new Blob([text],{type:'application/json'});}
+async function readBackupFile(file){
+  if(file.size>maxSize*4)throw Error('This file exceeds the notebook size limit.');
+  return decode(await file.text());
 }
 function conflicts(current,incoming){
   const ids=new Set(current.reviews.map(r=>r.id));
@@ -87,7 +93,11 @@ function create(storage) {
   let data = empty(), available = true, prior = null;
   try {
     prior=storage.getItem(key);
-    const previous=prior===null?storage.getItem(previousKey):null;
+    let previous=null;
+    if(prior===null)for(const oldKey of previousKeys){
+      previous=storage.getItem(oldKey);
+      if(previous!==null)break;
+    }
     data=prior!==null?decode(prior):previous!==null?decode(previous):fromLegacy(JSON.parse(storage.getItem(legacy.key)||'null'));
   } catch { available=false; }
   function update(build, rejectOnFailure=false) {
@@ -127,7 +137,7 @@ function create(storage) {
     encode(includeDrawings){return JSON.stringify({...data,drawings:includeDrawings?data.drawings:{}});}
   };
 }
-const api={key,empty,instance,validInstance,decode,normalize,merge,conflicts,create,widths,maxStrokes,maxPoints,maxStrokePoints,maxSize};
+const api={key,empty,instance,validInstance,decode,normalize,merge,conflicts,create,backupBlob,readBackupFile,widths,maxStrokes,maxPoints,maxStrokePoints,maxSize};
 root.FormNotebook=api;
 if(node)module.exports=api;
 })(globalThis);

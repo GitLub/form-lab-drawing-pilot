@@ -53,18 +53,62 @@ const definitions=[
     ['Place the wheel centers','Infer the far wheel from the axle','Seat the cabin on the chassis']]
 ];
 const lessons=definitions.map(([id,title,observe,draw,compare,explanation,hints,checks])=>({
-  id:'object-'+id,title,level:6,minutes:9,variants:2,visual:{kind:'object',model:id},
+  id:'object-'+id,title,level:6,minutes:9,variants:id==='coffee-mug'?3:2,visual:{kind:'object',model:id},
   goal:observe,steps:[observe,draw,compare],explanation,hints,checks
 }));
 const palette=['#8a4618','#634481','#14635b'];
 const dashes=['16 5','8 4','2 4'];
 const n=v=>Number(v.toFixed(3));
 const xy=p=>p.slice(0,2).map(n).join(',');
-const create=(item,variant,frameFor,view=O.view(variant))=>{
-  const model=O.models[item.visual.model];
+const create=(item,variant,frameFor,view)=>{
+  const locked=!view;
+  view=view||O.view(variant===1?1:0);
+  const {model:id}=item.visual;
+  const curvedMug=variant===2&&id==='coffee-mug';
+  const model=O.refinedModels[curvedMug?'coffee-mug-curved':id];
+  if(curvedMug)item={...item,
+    steps:['Follow the open rim and outer curve. Look where the handle reaches the wall.',
+      'Rebuild the curved handle. Leave space between its inner curve and the cup.',
+      'Check that both ends enter the wall and preserve the opening.'],
+    explanation:'The two ends enter the thickness of the cup wall. The upper end sits farther from the axis because the body widens upward.'};
   const projected=O.project(model,view);
-  return {item,kind:'object',variant,view,model,frame:frameFor(projected.points),groups:projected.groups};
+  const points=locked&&variant<2?O.projectionPoints(O.models[id],view):projected.points;
+  return {item,kind:'object',variant,view,model,frame:frameFor(points),groups:clean(projected.groups,model.omit)};
 };
+function clean(groups,omitted){
+  const owners=new Map();
+  const score=(line,group)=>Number(line.visible)*4+Number(!omitted.includes(group.id))*2+Number(line.contour);
+  for(const group of groups)for(const line of group.runs){
+    const [a,b]=line.points;
+    // Subpixel fragments and identical joins do not create separate strokes.
+    if(Math.hypot(b[0]-a[0],b[1]-a[1])<.10)continue;
+    const key=line.points.map(xy).sort().join('/');
+    const rank=score(line,group), prior=owners.get(key);
+    if(!prior||rank>prior.rank)owners.set(key,{line,rank});
+  }
+  const keep=new Set([...owners.values()].map(({line})=>line));
+  return groups.map(group=>({...group,runs:group.runs.filter(line=>keep.has(line))}));
+}
+function pathMarkup(group,lines,phase,construction,omitted){
+  const buckets=new Map();
+  for(const line of lines){
+    const key=line.chain?
+      [line.chain,line.axis,line.visible,line.contour].join(':'):line.feature+':'+line.visible;
+    if(!buckets.has(key))buckets.set(key,{line,paths:[]});
+    buckets.get(key).paths.push(line.points.map(xy));
+  }
+  return [...buckets.values()].map(({line,paths})=>{
+    const colored=construction&&line.axis!==null&&line.visible;
+    const color=colored?palette[line.axis]:!line.visible?'#54625d':phase==='solution'&&omitted?'#8a4618':'#202822';
+    const width=line.visible?(line.contour?3.05:1.85):1.1;
+    const dash=line.visible?(colored?dashes[line.axis]:''):'4 5';
+    let d='',last='';
+    for(const [a,b] of paths){d+=(a===last?'':'M'+a)+'L'+b;last=b;}
+    return '<path data-part="'+group.id+'" data-object-edge="'+(line.chain||line.feature)+'" data-visible="'+line.visible+
+      '" d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'"'+
+      (dash?' stroke-dasharray="'+dash+'"':'')+' stroke-linecap="round" stroke-linejoin="round"/>';
+  }).join('');
+}
 function hintAnchor(c){
   const removed=c.groups.filter(g=>c.model.omit.includes(g.id));
   const lines=removed.flatMap(g=>g.runs.filter(r=>r.visible));
@@ -81,18 +125,7 @@ function art(c,phase,{stage=3,guides=true,hint=0}={}){
     const omitted=c.model.omit.includes(group.id);
     if(task&&omitted)continue;
     if(observe&&stage===1&&!group.main)continue;
-    for(const line of group.runs){
-      if(!line.visible&&(!guides||task))continue;
-      const dx=line.points[1][0]-line.points[0][0],dy=line.points[1][1]-line.points[0][1];
-      if(Math.hypot(dx,dy)<.015)continue;
-      const colored=construction&&line.axis!==null&&line.visible;
-      const color=colored?palette[line.axis]:!line.visible?'#54625d':phase==='solution'&&omitted?'#8a4618':'#202822';
-      const width=line.visible?(construction?2.2:3.0):1.25;
-      const dash=line.visible?(colored?dashes[line.axis]:''):'4 5';
-      paths.push('<path data-part="'+group.id+'" data-object-edge="'+line.feature+'" data-visible="'+line.visible+
-        '" d="M'+xy(line.points[0])+'L'+xy(line.points[1])+'" fill="none" stroke="'+color+
-        '" stroke-width="'+width+'"'+(dash?' stroke-dasharray="'+dash+'"':'')+' stroke-linecap="round"/>');
-    }
+    paths.push(pathMarkup(group,group.runs.filter(line=>line.visible||guides&&!task),phase,construction,omitted));
     if(guides&&group.axis&&((observe&&stage>1)||task)){
       paths.push('<path data-object-guide d="M'+xy(group.axis[0])+'L'+xy(group.axis[1])+
         '" stroke="#14635b" stroke-width="1.35" stroke-dasharray="10 4 2 4" fill="none"/>');
