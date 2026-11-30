@@ -15,6 +15,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const button=(id,key,cls='',disabled=false)=>`<button id="${id}" class="${cls}"${disabled?' disabled':''}>${t(key)}</button>`;
 function frame(v,options={}){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img" aria-label="${esc(t('shapes')[v.shape])}"><title>${esc(t('shapes')[v.shape])}</title>${options.guides?H.render(v):''}${G.render(v,options)}</svg>`;}
 function header(){
+ document.body.toggleAttribute('data-academy',moduleName==='academy');
  const displayLang=moduleName==='academy'?'en':lang;
  document.title=displayLang==='pt'?'Primitive Drawing — Academia de desenho | Beta':'Primitive Drawing — The Drawing Gym for Artists | Beta';
  if($('brandSubtitle'))$('brandSubtitle').textContent=t('eyebrow');
@@ -27,11 +28,11 @@ function header(){
  $('language').disabled=moduleName==='academy';
  $('language').title=moduleName==='academy'?'The Academy is available in English. Other practice modules retain PT-BR / EN.':'';
  if(moduleName==='academy'){
-  document.title='Primitive Drawing — Learning Academy | v0.3 test';
-  $('eyebrow').textContent='LEARNING ACADEMY / 0.3 TEST';
+  document.title='Primitive Drawing — Interactive Academy | v0.4 test';
+  $('eyebrow').textContent='INTERACTIVE ACADEMY / 0.4 TEST';
   $('headline').innerHTML='Build your drawing<br>from the foundations.';
-  $('intro').textContent='Twelve guided studies in line control, form and perspective. Observe, draw, compare, then move forward.';
-  if($('betaNotice'))$('betaNotice').textContent='v0.3 test version · Separate from the public beta · Free, no sign-up.';
+  $('intro').textContent='Twenty guided studies from line control to form construction.';
+  if($('betaNotice'))$('betaNotice').textContent='v0.4 test version · Separate from the public beta · Free, no sign-up.';
  }
 }
 

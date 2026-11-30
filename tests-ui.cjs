@@ -12,7 +12,7 @@ function host(storageFails=false,seed=[]){
   setAttribute(k,v){this[k]=v;}
   focus(){doc.activeElement=this;}
  }
- const doc={getElementById:id=>nodes.get(id)||null,documentElement:{},activeElement:null};
+ const doc={getElementById:id=>nodes.get(id)||null,documentElement:{},body:{toggleAttribute(){}},activeElement:null};
  for(const id of ['workspace','headline','eyebrow','intro','skip','footer','aboutTitle','aboutText','geometryNote','navigation','languageLabel','language','status'])new Element(id);
  const context={console,Math,Date,performance:{now:()=>now},document:doc,location:{hash:'#daily'},FormWarmup:require('./warmup.js'),FormGeometry:require('./geometry.js'),FormGuides:require('./guides.js'),FormPractice:require('./practice.js'),FormContent:require('./content.js'),setInterval:f=>intervals.push(f),setTimeout:()=>{},localStorage:{getItem:k=>{if(storageFails)throw Error('storage disabled');return data.get(k)||null;},setItem:(k,v)=>{if(storageFails)throw Error('storage disabled');data.set(k,v);}}};
  context.window=context;context.addEventListener=(name,fn)=>listeners[name]=fn;vm.createContext(context);vm.runInContext(fs.readFileSync('app.js','utf8'),context);

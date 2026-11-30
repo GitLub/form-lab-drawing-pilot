@@ -1,3 +1,10 @@
+# Interactive Academy v0.4 test
+
+- Illustrated learning path, recommended lesson and a compact Observe, Draw, Compare workspace.
+- Added four Spatial Thinking and four Form Construction lessons, plus verified alternative setups.
+- Added redo, stroke erasing, stroke styles, solution overlay and per-variation drawing recovery.
+- Added an opt-in drawing backup and conflict-aware restore. Reflection records optional difficulties and notes.
+
 # Learning Academy v0.3 test
 
 Based on Primitive Drawing v0.2.1, production source 24cb64e. This release is for a separate test address; production is preserved.

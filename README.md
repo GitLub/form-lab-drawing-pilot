@@ -1,38 +1,34 @@
-# Primitive Drawing Learning Academy v0.3 test
+# Primitive Drawing Interactive Academy v0.4 alpha
 
-A separate test release of the Learning Academy, built on the existing Primitive Drawing / FORM LAB engine. No dependencies, sign-up, payments or drawing uploads. The production beta remains unchanged at https://form-lab-drawing-beta.pages.dev/.
+This private test release contains twenty English studies in five levels. The published public beta remains at https://form-lab-drawing-beta.pages.dev/.
 
-Twelve guided lessons are implemented in English: four in Line Control, four in Primitive Forms and four in Perspective. Levels 4–7 are explicitly marked as planned. Each lesson has instructions, a study example, a drawing task, a visual guide and self-review checks. Paper is fully supported; an optional pointer-based screen pad offers undo and clear. There is no automated grading or certification.
+- **Line Control, Primitive Forms and Perspective** retain all twelve v0.3 lesson links.
+- **Spatial Thinking** adds a fixed-camera Y turn, identification of rear faces, cone recall, and a cylinder tilt around X.
+- **Form Construction** adds a supported stack, a midpoint section, a common axis, and the exact overlap of two axis-aligned blocks.
+- **Object Drawing and Advanced Construction** are planned. Their illustrations preview geometric themes.
 
-Four modules: Warm-up, Form Studio, Challenges and Daily Practice. Five geometric forms, adjustable dimensions, perspective and orthographic views, vanishing guides and local daily history.
+## Run and verify
 
-## Run and check
+Use an existing Node.js installation. The project has no package dependencies.
 
-Requires an existing Node.js installation. No package installation or dependencies.
+```sh
+npm test
+npm run build
+npm start
+```
 
-- Run tests: npm test
-- Build: npm run build
-- Preview the built static site: npm start, then http://127.0.0.1:4183
-- Cloudflare Pages: framework None, build command node build.cjs, output directory dist.
+Open http://127.0.0.1:4183 to use the local build. The allowlist in build.cjs defines the static deployment. Keep the public project on its existing release while evaluating this alpha. The Academy is at /#academy, Warm-up at /#warm, Form Studio at /#lab, Challenges at /#challenges and Daily Practice at /#daily.
 
-Only the explicit static allowlist in build.cjs goes into dist. No reports, credentials, old versions or test files are served.
+## Practice and restore
 
-## Routes and privacy
+Observe the example, draw on screen or paper, then compare. On-screen comparison uses one coordinate frame for reference and ink. Choose Overlay, Drawing, or Reference. The eraser removes whole strokes. A/B setups keep their drawings separately. Undo and redo work while the tab is open. Reviews record optional difficulties and notes.
 
-The Academy uses /#academy and /#academy/LESSON_ID, and is the default entry point. The existing /#warm, /#lab, /#challenges and /#daily routes remain available, with the original PT-BR/EN preference. The Academy interface is English. New users start in English; stored legacy preferences are retained for the original modules.
+Open **Your notebook** on the learning path. Export always requires preparing a backup. Include drawings by checking the separate option. Review a file or pasted JSON before applying it. Import preserves matching entries by default. The explicit replacement action prompts for confirmation, as do clearing drawings and resetting the notebook.
 
-The Academy stores only recognized lesson identifiers and completion dates under formlab.v03.academy. Export and import a small JSON progress file to transfer or back up those records. Import sanitizes fields, validates dates and merges existing records. Drawings remain in memory in this tab and are neither stored nor exported with progress. The separate formlab.v02 history and language keys are preserved. Storage failures fall back to in-memory progress with an explicit notice.
+Reviews and strokes use the local browser key `formlab.v04.notebook`. The first visit reads v0.3 reviewed lessons when available on the same origin. A v0.3 JSON export can also be imported. Existing Daily Practice and language keys are independent. Blocked or full browser storage can prevent persistence. The notebook indicates temporary storage and offers export. Preview hosts have separate browser storage. The app sends no drawings or reviews to a server.
 
-## Beta limits
+## Verification scope
 
-Physical mobile devices, Safari/iOS, screen readers, learner research and broader accessibility validation remain pending for this new release. A self-reviewed lesson does not measure learning. No full accessibility conformance or brand clearance is claimed. Levels 4–7, account sync, automated feedback, payments and advanced intersections are not part of this test release.
+The existing engine and guide projection code and their regression suites are retained. The v0.4 suite checks all twenty lessons, geometry with both variants where supported, exact clue and target coordinates, overlap bounds, pointer transforms and persistence. See AUDIT-V04.md for findings and limits. The source is distributed under the existing LICENSE for inspection.
 
-Report module, language, browser, device, exact steps and expected behavior in an issue; do not include personal data. See LICENSE for use permissions; this is not an open-source licensing release.
-
-## Hosting and monitoring
-
-The test build must be uploaded to a separate preview/staging project. Do not replace the production Cloudflare project. Upload only the 19 allowlisted files in dist, with no repository metadata or documentation. Indexing is disabled in HTML, headers and robots.txt. The test build removes the production canonical URL and Search Console tag, and has no analytics integration.
-
-Development branch: learning-academy-v0.3, based on production source 24cb64e. Keep the existing production deploy and main branch unchanged until the test version is reviewed. Use anonymous/noreply authorship for public commits. See AUDIT-V03.md and CHANGELOG.md for changes, evidence and limits.
-
-The geometry and projective guide engines are reused unchanged. Perspective teaching diagrams translate box vertices and project them through the existing camera; they do not introduce a second camera model. The original four Warm-up examples are shared through warmup.js rather than duplicated. Dimension controls now use 0.05 steps so original dimensions such as 1.15 and 2.25 are represented exactly.
+Physical-device touch/pen checks, Safari/iOS, screen-reader sessions and learner evaluation still require human validation. The app records self-review and leaves skill assessment to the learner or instructor.
