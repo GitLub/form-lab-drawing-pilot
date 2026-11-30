@@ -1,0 +1,66 @@
+/* The preview uses the same vectors and page dimensions as the PDF masters. */
+[data-workbooks] header label, [data-workbooks] main>.intro,
+[data-workbooks] #betaNotice, [data-workbooks] main>details { display:none; }
+[data-workbooks] main { padding-top:12px; }
+#navigation { grid-template-columns:repeat(6,minmax(0,1fr)); }
+[data-workbooks] #navigation { margin:0 0 16px; }
+[data-workbooks] #navigation a { padding:12px 14px; min-height:44px; }
+[data-workbooks] #navigation small { display:none; }
+[data-workbooks] #navigation a[aria-current] { background:var(--ia-green); }
+.wb-shell { color:var(--ia-ink); }
+.wb-hero { padding:17px 0 14px; }
+.wb-hero p { margin:5px 0; }
+.wb-hero h1 { font:500 clamp(35px,5vw,63px)/1.04 Georgia,serif; margin:8px 0; letter-spacing:-.045em; }
+.wb-controls { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(250px,.9fr); gap:12px; }
+.wb-form, .wb-library, .wb-printbar { min-width:0; padding:16px; border:1px solid var(--ia-line); background:var(--ia-paper); }
+.wb-form h2, .wb-library h2, .wb-printbar h2 { margin:0 0 10px; font:500 25px/1.15 Georgia,serif; }
+.wb-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.wb-form label { display:block; min-width:0; }
+.wb-fields select, .wb-fields input { display:block; width:100%; margin:4px 0; }
+.wb-fields input { min-height:44px; padding:10px; border:1px solid #555; background:var(--ia-paper); }
+.wb-note { font-size:13px; color:var(--ia-muted); margin:6px 0; }
+.wb-options { border:1px solid var(--ia-line); padding:7px 12px; margin:12px 0; }
+.wb-options label { min-height:38px; display:flex; align-items:center; gap:6px; font-size:13px; }
+.wb-choices { margin:6px 0 10px; border-block:1px solid var(--ia-line); }
+.wb-choices summary { color:var(--ia-green); font-weight:600; }
+.wb-choices label { display:flex; align-items:center; gap:6px; min-height:33px; padding:4px 0; }
+.wb-choices input { flex-shrink:0; }
+.wb-library article { border-top:1px solid var(--ia-line); margin:8px 0 0; padding:9px 0 4px; }
+.wb-library article h3 { margin:2px 0; font:500 21px/1.2 Georgia,serif; }
+.wb-library article p { margin:3px 0 5px; }
+.wb-library article button { font-size:13px; padding:5px 9px; }
+.wb-printbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 14px; align-items:center; }
+.wb-printbar>p { flex-basis:100%; }
+.wb-print-actions { display:flex; flex-wrap:wrap; align-items:end; gap:8px; }
+.wb-print-actions select { display:block; max-width:100%; }
+.wb-pages { margin:12px auto; padding:0; max-width:780px; list-style:none; }
+.wb-sheet { scroll-margin-top:12px; margin:0 auto 12px; border:1px solid var(--ia-line); background:#fff; line-height:0; }
+.wb-sheet svg { display:block; width:100%; height:auto; }
+#wbMessage:empty { display:none; }
+#wbMessage { color:var(--ia-green); font-weight:600; }
+@media(max-width:780px) {
+  [data-workbooks] #navigation { display:flex; overflow-x:auto; scrollbar-width:thin; margin-bottom:8px; }
+  [data-workbooks] #navigation a { flex:1 0 auto; border:0; border-right:1px solid #333; white-space:nowrap; padding:11px 10px; }
+  [data-workbooks] #navigation a:last-child { border:0; }
+  [data-workbooks] #navigation a:focus-visible { outline-offset:-4px; }
+  .wb-controls { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:390px) {
+  .wb-fields { grid-template-columns:minmax(0,1fr); }
+  .wb-print-actions { align-items:start; flex-direction:column; }
+}
+@page wbA4 { size:A4 portrait; margin:0; }
+@page wbLetter { size:letter portrait; margin:0; }
+@media print {
+  body[data-workbook-paper] { margin:0; padding:0; background:#fff; }
+  body[data-workbook-paper] :is(header,footer,nav,.skip,#status,.wb-screen) { display:none!important; }
+  body[data-workbook-paper] main,
+  body[data-workbook-paper] #workspace,
+  body[data-workbook-paper] .wb-shell,
+  body[data-workbook-paper] .wb-pages { margin:0; padding:0; max-width:none; border:0; }
+  body[data-workbook-paper] .wb-sheet { border:0; margin:0; break-inside:avoid; break-after:page; overflow:hidden; }
+  body[data-workbook-paper] .wb-sheet:last-child { break-after:auto; }
+  body[data-workbook-paper=a4] .wb-sheet { page:wbA4; width:210mm; height:296.85mm; }
+  body[data-workbook-paper=letter] .wb-sheet { page:wbLetter; width:8.5in; height:10.993in; }
+  body[data-workbook-paper] .wb-sheet svg { width:100%; height:100%; }
+}

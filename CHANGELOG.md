@@ -1,3 +1,9 @@
+# Printable Workbooks v0.7 release candidate
+
+- Added Workbooks with all seven levels, individual validated study selection, known availability, A4 and US Letter, and print options.
+- Added three complete books and a sampler. The same engine draws the browser previews and standalone vector PDF masters.
+- Added printable reference cards for observation and memory, exercise indexes, and separate answer keys.
+
 # Advanced Construction v0.6 release candidate
 
 - Added six Advanced Construction studies in two validated setups each.

@@ -1,6 +1,8 @@
-# Primitive Drawing Advanced Construction v0.6 release candidate
+# Primitive Drawing Printable Workbooks v0.7 release candidate
 
 This private candidate contains thirty-two English studies across seven levels. The published public beta remains at https://form-lab-drawing-beta.pages.dev/.
+
+The **Workbooks** tab builds A4 or US Letter practice pages from the same validated Academy diagrams. Choose a level, available variations, a quantity, auxiliary lines, a separate answer key and a black-and-white option. Open one of the three complete volumes or the free sampler from the library. Use **Print or save PDF** to print a generated selection. The hosted app uses its local print handler and adds no PDF service.
 
 - **Line Control, Primitive Forms and Perspective** retain all twelve v0.3 lesson links.
 - **Spatial Thinking** adds a fixed-camera Y turn, identification of rear faces, cone recall, and a cylinder tilt around X.
@@ -33,3 +35,7 @@ Reviews and strokes use the local browser key `formlab.v06.notebook`. On the sam
 The original projection and guide engine and its regressions are retained. Object drawing now uses a precision budget for circular silhouettes and rims, tighter occlusion culling and cleaner strokes. The v0.6 suite tests the six constructions, the curve budget, the third mug variation and actual JSON file bytes. See AUDIT-V06.md for geometric cases, numerical limits and coverage. The source is distributed under the existing LICENSE for inspection.
 
 Physical-device touch/pen checks, Safari/iOS, screen-reader sessions and learner evaluation still require human validation. The app records self-review and leaves skill assessment to the learner or instructor.
+
+## Rebuild the eight PDF masters
+
+Run `python render-workbooks.py <output-directory>` with the existing Python runtime that includes ReportLab and pypdf. The script uses Node.js and the same workbook page generator as the browser. When the matching installed Windows fonts are available, the PDF uses embedded subsets. The portable fallback uses the standard PDF fonts. The browser and the offline generator require no paid service.
