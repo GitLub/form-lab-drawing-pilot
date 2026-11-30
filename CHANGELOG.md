@@ -1,0 +1,16 @@
+# Learning Academy v0.3 test
+
+Based on Primitive Drawing v0.2.1, production source 24cb64e. This release is for a separate test address; production is preserved.
+
+- Added an English learning path with 12 lessons across Line Control, Primitive Forms and Perspective. Marked Spatial Thinking, Form Construction, Object Drawing and Advanced Construction as planned.
+- Added lesson examples, instructions, visual construction guides, self-review checks, per-level progress and a suggested next study. Available lessons remain open for review in any order.
+- Added optional on-screen drawing with pointer capture, SVG coordinate conversion, undo, clear and in-memory drafts. Paper remains a full alternative. There is no automated grading.
+- Added bounded, sanitized local Academy records and JSON progress export/import. Original history and language keys remain separate. Added a storage-unavailable fallback and scoped Academy reset.
+- Reused the original geometric and projective guide engines. Added off-center box diagrams for one-point perspective and actual homogeneous vanishing directions for one/two/three-point lessons.
+- Extracted original Warm-up examples into one shared source.
+- Fixed dimension slider/readout disagreement for the original 1.15 box depth and 2.25 cone height without changing the geometric defaults.
+- Added lost-pointer-capture cleanup and cleared stale solution announcements when starting another original challenge.
+- Added English defaults for new visitors, preserved legacy language preferences, and improved route-change focus.
+- Added a separate test build with no analytics, no production verification tag and no indexing.
+
+Not included: Levels 4–7 exercises, learner accounts, cloud sync, automated drawing evaluation, payments, verified advanced intersections or claims of learning outcomes.

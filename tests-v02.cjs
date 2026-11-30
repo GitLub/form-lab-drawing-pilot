@@ -29,7 +29,7 @@ for(const type of ['complete','rotation','memory']){let c=P.challenge(type,{...b
 let rows=P.record([], '2026-11-26','beginner');rows=P.record(rows,'2026-11-26','beginner');ok(rows.length===1,'no duplicate daily completion');rows=P.record(rows,'2026-11-26','advanced');ok(rows.length===2,'levels separately recorded');assert.deepEqual(P.history([{date:'2026-11-26',level:'beginner',email:'discard'},null,{date:'bad',level:'advanced'}]),[{date:'2026-11-26',level:'beginner'}]);count++;
 ok(P.history(Array.from({length:120},()=>({date:'2026-11-26',level:'beginner'}))).length===90,'bounded history');
 // Translation coverage includes all literal lookups plus original shape lessons.
-const app=fs.readFileSync('app.js','utf8'),capture={};vm.createContext(capture);vm.runInContext(app.slice(app.indexOf('const words='),app.indexOf("let lang='pt'"))+';this.words=words;',capture);
+const app=fs.readFileSync('app.js','utf8'),capture={};vm.createContext(capture);vm.runInContext(app.slice(app.indexOf('const words='),app.indexOf("let lang="))+';this.words=words;',capture);
 assert.deepEqual(Object.keys(capture.words.pt).sort(),Object.keys(capture.words.en).sort());count++;
 for(const k of [...app.matchAll(/\bt\('([^']+)'\)/g)].map(m=>m[1]))for(const lang of ['pt','en'])ok(capture.words[lang][k]!==undefined||C[lang][k]!==undefined,'translated literal '+k);
 for(const lang of ['pt','en'])for(const shape of Object.keys(G.defaults))ok(C[lang].lessons[shape].length===3,'preserved pedagogical text');
